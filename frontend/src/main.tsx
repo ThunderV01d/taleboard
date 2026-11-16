@@ -10,6 +10,7 @@ import App from "./App.tsx"
 import { AuthProvider } from "@/components/auth-provider"
 import { ThemeProvider } from "@/components/theme-provider.tsx"
 import { ApiError } from "@/lib/api"
+import { Analytics, type BeforeSend } from "@vercel/analytics/react"
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -21,8 +22,29 @@ const queryClient = new QueryClient({
   },
 })
 
+// Page views for Vercel's analytics, by kind of page: IDs become placeholders (every project counts as one page), and
+// the query is dropped -- it's only the open scene and shot, or a sign-in code that shouldn't leave the browser. A
+// switch of shot changes only the query, so it isn't counted as a new page.
+let lastPage: string | null = null
+const pageOnly: BeforeSend = (event) => {
+  const url = new URL(event.url)
+  url.search = ""
+  url.pathname = url.pathname
+    .replace(/^\/projects\/[^/]+/, "/projects/[project]")
+    .replace(/^(\/projects\/\[project\]\/[^/]+)\/[^/]+/, "$1/[entry]")
+  const page = url.toString()
+  if (event.type === "pageview") {
+    if (page === lastPage) {
+      return null
+    }
+    lastPage = page
+  }
+  return { ...event, url: page }
+}
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
+    <Analytics beforeSend={pageOnly} />
     <ThemeProvider>
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
