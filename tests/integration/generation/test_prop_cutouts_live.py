@@ -1,9 +1,9 @@
 """
-Integration test comparing the two background removals against real Together AI: the isnet-anime model (background_removal) and flood-filling the white background (cutouts.remove_white_background).
+Integration test comparing the two background removals against the real image provider: the isnet-anime model (background_removal) and flood-filling the white background (cutouts.remove_white_background).
 
 Props first: the four from the live story whose layers the model left see-through, plus four new ones -- one with a hole in it (a mug's handle), which the flood fill can't reach. Then characters, which the model cuts out: three front references and a pose with hands on hips (white enclosed between arm and body is the flood fill's weak spot), to see whether the flood fill would serve them too.
 
-Each subject is drawn exactly as the engine draws it, and written to a sheet -- raw | model | flood fill -- with each cutout labelled with the two measures generate_cutout rejects on. Raw images are kept on disk, so a rerun only pays for subjects it hasn't drawn yet: the first run is 8 new generations (the four story props were drawn last time), about $0.12. Needs a Together AI API key. Run with: pytest tests/integration/generation/test_prop_cutouts_live.py -m integration -s
+Each subject is drawn exactly as the engine draws it, and written to a sheet -- raw | model | flood fill -- with each cutout labelled with the two measures generate_cutout rejects on. Raw images are kept on disk, so a rerun only pays for subjects it hasn't drawn yet: the first run is 8 new generations (the four story props were drawn last time), about $0.12. Needs an image provider API key. Run with: pytest tests/integration/generation/test_prop_cutouts_live.py -m integration -s
 
 Nothing is asserted about the cutouts -- this is for looking at.
 
@@ -22,7 +22,7 @@ from PIL import Image, ImageDraw
 from taleboard.generation import prompts
 from taleboard.generation.background_removal import remove_background
 from taleboard.generation.cutouts import MAX_PARTIAL_FRACTION, MIN_OPAQUE_FRACTION, opaque_fraction, partial_fraction, remove_white_background
-from taleboard.generation.together_caller import generate_background_image, generate_character_image
+from taleboard.generation.image_provider import generate_background_image, generate_character_image
 from taleboard.schema.enums import Orientation
 from taleboard.schema.storyboard import Character, Prop
 

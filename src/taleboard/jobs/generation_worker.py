@@ -10,7 +10,7 @@ The queue is FIFO, grouped by project: a project's jobs are delivered one at a t
     3. If time runs short, queue the same job again and stop -- the next delivery carries on from step 2
     4. Mark the job complete (some tasks may have failed -- each says why)
 
-A layer that can't be drawn (its cutout came out empty twice, Together AI refused its prompt, or what it shows is gone from the registry) fails alone, and the job goes on. Anything else -- Together AI not answering, say -- fails the delivery, which is retried; after MAX_ATTEMPTS the job is marked failed.
+A layer that can't be drawn (its cutout came out empty twice, the image provider refused its prompt, or what it shows is gone from the registry) fails alone, and the job goes on. Anything else -- the image provider not answering, say -- fails the delivery, which is retried; after MAX_ATTEMPTS the job is marked failed.
 
 Attributes:
     MAX_ATTEMPTS: int - Deliveries before a failing job is marked failed. Must match the generation queue's maxReceiveCount.
@@ -27,7 +27,7 @@ from typing import Callable
 from taleboard.generation.engine import Generator
 from taleboard.jobs.queue import GenerationQueue, parse_message
 from taleboard.generation.cutouts import CutoutRejectedError
-from taleboard.generation.together_caller import ContentRefusedError, RequestRejectedError
+from taleboard.generation.image_api import ContentRefusedError, RequestRejectedError
 from taleboard.schema.generation import JobStatus, TaskStatus
 from taleboard.schema.layers import GeneratedLayer
 from taleboard.schema.storyboard import Character, Location, Prop

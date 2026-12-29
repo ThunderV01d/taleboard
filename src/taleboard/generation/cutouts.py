@@ -6,7 +6,7 @@ A cutout that background removal leaves (nearly) empty, or see-through -- most o
 Characters are cut out by a model (see background_removal). Props are cut out by remove_white_background instead: the model can't tell where a lone object drawn in pencil ends, and leaves it see-through, while a prop drawn on plain white is simply everything the white around it doesn't reach.
 
 Attributes:
-    GenerateImage: Callable[...,bytes] - Image generation function: a prompt (and negative prompt), and optionally reference_images, to image bytes (from together_caller, or faked in tests).
+    GenerateImage: Callable[...,bytes] - Image generation function: a prompt (and negative prompt), and optionally reference_images, to image bytes (from image_provider, or faked in tests).
     RemoveBackground: Callable[[bytes],bytes] - Background removal function (from background_removal, or faked in tests).
     MIN_OPAQUE_FRACTION: float - Minimum threshold of opaque pixels, below which an image is considered a "transparent" image with no subject.
     MAX_PARTIAL_FRACTION: float - Maximum share of a cutout's visible pixels that may be only partly opaque, above which the figure is considered see-through.
@@ -120,7 +120,7 @@ def generate_cutout(
     Arguments:
         text: str - Prompt to be used to generate the image.
         negative_text: str - Negative prompt to be used to generate the image.
-        generate_image: GenerateImage - Image generation function (usually comes from together_caller or is mocked during testing).
+        generate_image: GenerateImage - Image generation function (usually comes from image_provider or is mocked during testing).
         remove_background: RemoveBackground - Background removal function (usually comes from background_removal or is mocked during testing).
         reference_images: list[bytes] - Reference image(s) to condition the generation on. Defaults to None (for the first time a character is generated).
 

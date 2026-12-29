@@ -9,7 +9,7 @@ FROM public.ecr.aws/lambda/python:3.13 AS build
 COPY pyproject.toml /build/
 RUN mkdir -p /build/src/taleboard && touch /build/src/taleboard/__init__.py
 
-# The [worker] extra pulls in Together and rembg's CPU build (no GPU on Lambda), on top of the shared core
+# The [worker] extra pulls in the image providers' clients (Together, and httpx for fal.ai) and rembg's CPU build (no GPU on Lambda), on top of the shared core
 RUN pip install --no-cache-dir --target /build/package "/build[worker]" && rm -rf /build/package/taleboard /build/package/taleboard-*.dist-info
 
 # rembg normally downloads its model on first use -- fetch it now, so a cold start never touches the network.

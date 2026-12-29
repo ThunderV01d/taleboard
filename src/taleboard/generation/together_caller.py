@@ -7,10 +7,6 @@ This module also includes helper functions to retry generation.
 
 Attributes:
     MODEL_ID: str - Together AI model ID (copied from the Together AI dashboard).
-    CHARACTER_WIDTH: int - Width of character generation images.
-    CHARACTER_HEIGHT: int - Height of character generation images.
-    BACKGROUND_WIDTH: int - Width of background generation images.
-    BACKGROUND_HEIGHT: int - Height of background generation images.
     REQUEST_TIMEOUT: httpx.Timeout - Per-request timeout; a response that hasn't started by then is treated as a stall.
     REQUEST_RETRIES: int - Number of times the SDK retries a timed-out or failed request.
     _client: Together - A Together AI client.
@@ -22,16 +18,9 @@ import time
 import logging
 import httpx
 from together import Together, BadRequestError, DefaultHttpxClient
+from taleboard.generation.image_api import BACKGROUND_HEIGHT, BACKGROUND_WIDTH, CHARACTER_HEIGHT, CHARACTER_WIDTH, ContentRefusedError, RequestRejectedError
 
 MODEL_ID = "black-forest-labs/FLUX.2-dev"
-
-# A portrait-style aspect ratio is the most natural for a single character
-CHARACTER_WIDTH = 640
-CHARACTER_HEIGHT = 2048
-
-# A square aspect ratio is what we expect from a storyboard shot
-BACKGROUND_WIDTH = 1024
-BACKGROUND_HEIGHT = 1024
 
 # Text-to-image takes 6-18 seconds, but drawing from reference images (most of v0.2's images) takes 25-30, and sometimes
 # up to about 75 -- so a response that hasn't come back after 2 minutes has stalled. One retry covers a stall; more would only wait minutes on an outage (the delivery is retried later for that)
@@ -126,16 +115,6 @@ def _generate_image(
 
 BAD_REQUEST_RETRIES = 4
 RETRY_BACKOFF_S = 5.0
-
-class RequestRejectedError(RuntimeError):
-    """
-    Raised when Together AI keeps answering a request with a 400 (that isn't a content refusal) after every retry -- eg:- its "Inference error occurred" on image edits. It's that one image that can't be drawn just now, so it fails alone rather than holding up the rest of a job.
-    """
-
-class ContentRefusedError(RuntimeError):
-    """
-    Raised when Together AI refuses a prompt under its safety policy. Unlike its occasional spurious 400s, this never succeeds on a retry -- the text has to change.
-    """
 
 def _is_content_refusal(error: BadRequestError) -> bool:
     """

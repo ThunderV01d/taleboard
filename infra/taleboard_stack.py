@@ -6,6 +6,7 @@ Attributes:
     SRC_DIR: Path - Source folder bundled into the API and dead-letter Lambdas (with src/requirements.txt).
     PROJECTS_INDEX: str - Name of the sparse project-listing GSI (must match taleboard.storage.storyboard_store).
     TOGETHER_KEY_PARAMETER: str - Name of the SSM SecureString holding the Together AI API key (created by hand).
+    FAL_KEY_PARAMETER: str - Name of the SSM SecureString holding the fal.ai API key (created by hand).
     MAX_ATTEMPTS: int - Deliveries before a job is dead-lettered (must match taleboard.jobs.generation_worker.MAX_ATTEMPTS).
     HAIKU_PROFILE_ID: str - Bedrock EU cross-region inference profile used by the story breakdown.
     HAIKU_MODEL_ID: str - Foundation model behind that profile.
@@ -42,6 +43,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 SRC_DIR = REPO_ROOT / "src"
 PROJECTS_INDEX = "projects-by-created-at"
 TOGETHER_KEY_PARAMETER = "/taleboard/together-api-key"
+FAL_KEY_PARAMETER = "/taleboard/fal-api-key"
 MAX_ATTEMPTS = 5
 HAIKU_PROFILE_ID = "eu.anthropic.claude-haiku-4-5-20251001-v1:0"
 HAIKU_MODEL_ID = "anthropic.claude-haiku-4-5-20251001-v1:0"
@@ -51,7 +53,7 @@ GUEST_GROUP = "guests"
 GUEST_THROTTLE = {"ThrottlingRateLimit": 1, "ThrottlingBurstLimit": 5}
 
 class TaleboardStack(Stack):
-    def __init__(self, scope: Construct, construct_id: str, **kwargs) -> None:
+    def __init__(self, scope: Construct, construct_id: str, *, image_provider: str, **kwargs) -> None:
         super().__init__(scope, construct_id, **kwargs)
         # Comma-separated, so the deployed frontend and local development (npm run dev) can both be allowed
         cors_origins = [origin.strip() for origin in (self.node.try_get_context("corsOrigin") or "*").split(",") if origin.strip()]
@@ -98,7 +100,16 @@ class TaleboardStack(Stack):
         together_key = ssm.StringParameter.from_secure_string_parameter_attributes(
             self, "TogetherKey", parameter_name=TOGETHER_KEY_PARAMETER
         )
-
+        fal_key = ssm.StringParameter.from_secure_string_parameter_attributes(
+            self, "FalKey", parameter_name=FAL_KEY_PARAMETER
+        )
+        # Which image provider draws, read by the worker on every job. Switch it by hand (aws ssm put-parameter) to roll back
+        # without a deploy -- CloudFormation only writes it when the value given here changes, so the switch lasts until then
+        image_provider_setting = ssm.StringParameter(
+            self, "ImageProvider",
+            parameter_name=f"/taleboard/{construct_id}/image-provider",
+            string_value=image_provider,
+        )
         storage_env = {"TALEBOARD_TABLE": table.table_name, "TALEBOARD_BUCKET": bucket.bucket_name}
 
         # Users -- email + password with an emailed confirmation code (Google sign-in is added on top later)
@@ -217,6 +228,8 @@ class TaleboardStack(Stack):
                 **storage_env,
                 "TALEBOARD_GENERATION_QUEUE_URL": generation_jobs.queue_url,
                 "TOGETHER_API_KEY_PARAMETER": together_key.parameter_name,
+                "FAL_API_KEY_PARAMETER": fal_key.parameter_name,
+                "IMAGE_PROVIDER_PARAMETER": image_provider_setting.parameter_name,
             },
             log_group=self._log_group("Worker"),
         )
@@ -272,6 +285,8 @@ class TaleboardStack(Stack):
             bucket.grant_read_write(fn, "projects/*")
             generation_jobs.grant_send_messages(fn) # API enqueues; worker self-continues
         together_key.grant_read(worker)
+        fal_key.grant_read(worker)
+        image_provider_setting.grant_read(worker)
         guest_password.grant_read(guest_session_fn)
         guest_session_fn.add_to_role_policy(iam.PolicyStatement(
             actions=["cognito-idp:AdminInitiateAuth", "cognito-idp:AdminCreateUser", "cognito-idp:AdminSetUserPassword", "cognito-idp:AdminAddUserToGroup"],

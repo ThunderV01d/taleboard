@@ -12,14 +12,14 @@ Each plate is drawn from what's on its side of the place (the location's view fo
 Characters are drawn from a reference per orientation: the front one from their description, the others from the front one. A pose is drawn from the reference for its orientation; with no action, the layer shows the reference itself. A prop layer always shows its reference. References are kept in colour (which conditions later generations better); every image a layer shows is monochrome, and trimmed to the figure at a standard size (see cutouts).
 
 Attributes:
-    GenerateImage: Callable[...,bytes] - An image generation function: a prompt, and optionally reference_images, to image bytes (from together_caller, or faked in tests).
+    GenerateImage: Callable[...,bytes] - An image generation function: a prompt, and optionally reference_images, to image bytes (from image_provider, or faked in tests).
     RemoveBackground: Callable[[bytes],bytes] - A background removal function (from background_removal, or faked in tests).
     LAYER_IMAGE_VERSION: int - How poses are made (part of their keys): bumped whenever that changes, so old ones are made again.
 """
 from typing import Callable, Protocol
 
 from taleboard.generation import prompts
-from taleboard.generation import background_removal, together_caller
+from taleboard.generation import background_removal, image_provider
 from taleboard.generation.cutouts import fit_character, fit_prop, generate_cutout, remove_white_background, to_monochrome
 from taleboard.schema.enums import Atmosphere, CameraAngle, Facing, Orientation, ShotSize, TimeOfDay
 from taleboard.schema.layers import BackgroundLayer, CharacterLayer, GeneratedLayer, PropLayer
@@ -58,9 +58,9 @@ class Generator:
         self,
         project_id: str,
         store: GenerationStore,
-        generate_character: GenerateImage = together_caller.generate_character_image,
-        generate_background: GenerateImage = together_caller.generate_background_image,
-        generate_prop: GenerateImage = together_caller.generate_background_image,
+        generate_character: GenerateImage = image_provider.generate_character_image,
+        generate_background: GenerateImage = image_provider.generate_background_image,
+        generate_prop: GenerateImage = image_provider.generate_background_image,
         remove_background: RemoveBackground = background_removal.remove_background,
         remove_prop_background: RemoveBackground = remove_white_background,
     ):
@@ -68,9 +68,9 @@ class Generator:
         Arguments:
             project_id: str - The project's ID.
             store: GenerationStore - Where images are read and written.
-            generate_character: GenerateImage - Draws a character. Defaults to Together AI's portrait generation.
-            generate_background: GenerateImage - Draws a background. Defaults to Together AI's square generation.
-            generate_prop: GenerateImage - Draws a prop. Defaults to Together AI's square generation.
+            generate_character: GenerateImage - Draws a character. Defaults to the image provider's portrait generation.
+            generate_background: GenerateImage - Draws a background. Defaults to the image provider's square generation.
+            generate_prop: GenerateImage - Draws a prop. Defaults to the image provider's square generation.
             remove_background: RemoveBackground - Cuts out a character. Defaults to the local isnet-anime model.
             remove_prop_background: RemoveBackground - Cuts out a prop. Defaults to flood-filling its white background (the model leaves lone objects see-through).
         """

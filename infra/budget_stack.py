@@ -1,8 +1,7 @@
 """
 CDK stack for the account's monthly AWS budget: an email when spending passes set shares of it.
 
-A budget covers the whole account -- both TaleBoard stacks -- so it's a stack of its own, deployed once. It covers AWS
-charges only (Bedrock included); Together AI bills separately.
+A budget covers the whole account -- both TaleBoard stacks -- so it's a stack of its own, deployed once. It covers AWS charges only (Bedrock included); fal.AI (and Together AI, until it's retired) bill separately, capped by prepaid credit.
 
 Attributes:
     MONTHLY_LIMIT_USD: float - The monthly budget, in US dollars (AWS budgets are in USD).

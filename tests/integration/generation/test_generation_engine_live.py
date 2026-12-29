@@ -1,13 +1,13 @@
 """
-Integration tests for the v0.2.0 generation engine against real Together AI.
+Integration tests for the v0.2.0 generation engine against the real image provider.
 
-The first test generates one location in all four facings plus a night-and-rain lighting edit, one character (front and left references and a pose), and one prop -- 9 real (paid) generations, about $0.14. The second tries candidate rewordings of the prompts the first showed need work, beside the current ones -- 8 more, about $0.12. The third tries facings drawn from a description of each side (a common description plus one wall) on an office, a harbour quay and a kitchen, then runs one reverse view through the rest of the background chain, and lights an interior and an exterior with wording that knows which it is -- 13 more, about $0.20. Needs a Together AI API key. Run with: pytest tests/integration/generation -m integration -s
+The first test generates one location in all four facings plus a night-and-rain lighting edit, one character (front and left references and a pose), and one prop -- 9 real (paid) generations, about $0.14. The second tries candidate rewordings of the prompts the first showed need work, beside the current ones -- 8 more, about $0.12. The third tries facings drawn from a description of each side (a common description plus one wall) on an office, a harbour quay and a kitchen, then runs one reverse view through the rest of the background chain, and lights an interior and an exterior with wording that knows which it is -- 13 more, about $0.20. Needs an image provider API key. Run with: pytest tests/integration/generation -m integration -s
 
 Images are kept on disk under their content-addressed keys, so a rerun reuses every image already made and costs nothing; delete the output folder to generate them again. The real point of these tests is the labelled contact sheets they write, for judging the prompts by eye -- the asserts only check that each step produced an image.
 
 Attributes:
     OUTPUT_DIR: Path - Folder the images and contact sheets are written to (git-ignored).
-    COST_PER_IMAGE: float - Together AI's price for one FLUX.2-dev image, in US dollars.
+    COST_PER_IMAGE: float - Rough average price of one FLUX.2 [dev] image on fal.ai, in US dollars (only for the printout).
 """
 import io
 import time
@@ -23,7 +23,7 @@ from taleboard.schema.enums import Atmosphere, CameraAngle, Facing, Orientation,
 from taleboard.schema.storyboard import Character, Location, Prop
 
 OUTPUT_DIR = Path(__file__).parent / "output" / "engine"
-COST_PER_IMAGE = 0.0154
+COST_PER_IMAGE = 0.03
 
 
 class DiskStore:
